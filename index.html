@@ -186,7 +186,7 @@ table.xt td.rc,table.xt tr:nth-child(even) td.rc,table.xt tr:hover td.rc{backgro
 <div style="margin-top:10px" id="drv"></div>
 </div>
 <div class="onlyD">
-<h2>Insucessos <span class="sub">última ocorrência = Não entregue (status Pendente) + motivo · dentro da base do NS · clique nos cards para ver os pedidos</span></h2>
+<h2>Insucessos <span class="sub">última ocorrência = Não entregue + motivo · dentro da base do NS · clique nos cards para ver os pedidos</span></h2>
 <div class="grid k" id="kpi"></div>
 <div class="row"><button class="p" data-ex="ins">Exportar insucessos (filtro atual)</button></div>
 <div id="kd" style="margin-top:10px"></div>
@@ -220,13 +220,13 @@ table.xt td.rc,table.xt tr:nth-child(even) td.rc,table.xt tr:hover td.rc{backgro
 </div></div>
 <script>
 const CL={TODAS:['#1f48f3','#ffffff']},PALU=[['#00858f','#ffffff'],['#074f56','#ffffff'],['#7a5cff','#ffffff'],['#c26a00','#ffffff']];const colU=k=>CL[k]||(CL[k]=PALU[(Object.keys(CL).length-1)%PALU.length]);
-const META=97;let OKS=['ENTREGUE','EM ROTA','PENDENTE','RECEBIDO NO DS'];
+const META=97;let OKS=['ENTREGUE','EM ROTA','PENDENTE','RECEBIDO NO DS','ATRIBUIDO'];
 
     const IS_NS=s=>!!s;
     const NSB=l=>l.filter(r=>IS_NS(r.S));
     const COLS=['Cidade Pessoa Visita','Ult. Motorista','Bairro Pessoa Visita','Logradouro Pessoa Visita','Complemento Pessoa Visita','Nome Pessoa Visita','Cliente','Nota Fiscal'];
 const NEED=['Nro. Entrega','Tipo Serviço','CEP Pessoa Visita','Dt. Recebimento Unidade Entrega',...COLS,'Status','Sigla Unidade Entrega','Saída para Rota','Previsão de Entrega','Dt. Entrega','Tentativas','Última ocorrência','Obs. Ult. Pendência'];
-const DN={'Nro. Entrega':'Waybill','Nota Fiscal':'Referência','Tipo Serviço':'Tipo de serviço','CEP Pessoa Visita':'CEP','Cidade Pessoa Visita':'Cidade','Bairro Pessoa Visita':'Bairro','Logradouro Pessoa Visita':'Endereço','Complemento Pessoa Visita':'CEP','Nome Pessoa Visita':'Produto','Cliente':'Transportadora','Ult. Motorista':'Motorista','Dt. Recebimento Unidade Entrega':'Chegada no DS','Sigla Unidade Entrega':'Unidade','Saída para Rota':'Saída para rota','Previsão de Entrega':'Previsão de entrega','Dt. Entrega':'Data da entrega (assinatura)','Última ocorrência':'Motivo da última ocorrência','Obs. Ult. Pendência':'Tipo / data da ocorrência','ROTA_CEP':'Rota','Status':'Status'};
+const DN={'Nro. Entrega':'Waybill','Nota Fiscal':'Referência','Tipo Serviço':'Tipo de serviço','CEP Pessoa Visita':'CEP','Cidade Pessoa Visita':'Cidade','Bairro Pessoa Visita':'Bairro','Logradouro Pessoa Visita':'Endereço','Complemento Pessoa Visita':'CEP','Nome Pessoa Visita':'Produto','Cliente':'Transportadora','Ult. Motorista':'Motorista','Dt. Recebimento Unidade Entrega':'Chegada no DS','Sigla Unidade Entrega':'Unidade','Saída para Rota':'Saída para rota','Previsão de Entrega':'Previsão de entrega','Dt. Entrega':'Data da entrega (assinatura)','Última ocorrência':'Motivo da última ocorrência','Obs. Ult. Pendência':'Tipo / data da ocorrência','ROTA_CEP':'Rota','Status':'Status','SR':'Status real'};
 const S0=()=>({u:'TODAS',m:[],h:-1,t:'',k:'',o:'',rm:[],rf:false,ns:'',al:'',br:''});
 let rows=[],S=S0(),GAP_CMP=[],GAP_MENU_OPEN=false,GAP_SORT={key:'n',desc:true};
 const $=id=>document.getElementById(id);
@@ -250,11 +250,11 @@ const dnum=d=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d||'');return m?Date.U
 function todayDMY(){const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()}
 const LBL={'ATRIBUIDO':'Atribuído','RECEBIDO NO DS':'Recebido no DS','EM ROTA':'Em rota'};
 const cap=s=>LBL[s]||(s.charAt(0)+s.slice(1).toLowerCase()).replace(/\bds\b/g,'DS');
-let NC=['CEP Pessoa Visita','Nro. Entrega','Bairro Pessoa Visita','Cidade Pessoa Visita','Nome Pessoa Visita','Cliente','Nota Fiscal','DR'];
-let NH=['CEP','Waybill','Bairro','Cidade','Produto','Transportadora','Referência','Chegada no DS'];
+let NC=['CEP Pessoa Visita','Nro. Entrega','Bairro Pessoa Visita','Cidade Pessoa Visita','Status','SR','Cliente','Nota Fiscal','DR'];
+let NH=['CEP','Waybill','Bairro','Cidade','Status','Status real','Transportadora','Referência','Chegada no DS'];
 const CEP_ROTA={}; /* a rota vem da coluna Consignee Route Code da própria base; sem valor = CEP não localizado */
-let LH=['Nro. Entrega','Nota Fiscal','Status','Última ocorrência','Obs. Ult. Pendência','Motorista','Cliente','Unidade'];
-let lr=r=>[r['Nro. Entrega'],r['Nota Fiscal'],r.Status,r.P,r['Obs. Ult. Pendência'],N(r),r.Cliente,r.U];
+let LH=['Nro. Entrega','Nota Fiscal','Status','SR','Última ocorrência','Obs. Ult. Pendência','Motorista','Cliente','Unidade'];
+let lr=r=>[r['Nro. Entrega'],r['Nota Fiscal'],r.Status,r.SR,r.P,r['Obs. Ult. Pendência'],N(r),r.Cliente,r.U];
 async function xl(name,head,data){head=head.map(h=>DN[h]||h);
      try{
       if(typeof XLSX==='undefined'||!XLSX.utils){err('A biblioteca de planilhas não foi carregada. Reabra o dashboard e tente novamente.');return}
@@ -270,7 +270,7 @@ async function xl(name,head,data){head=head.map(h=>DN[h]||h);
       const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=fn;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
      }catch(e){err('Não foi possível gerar o Excel: '+((e&&e.message)||e))}
     }
-    let XCOLS=NEED.filter(c=>c!=='Ult. Motorista').concat(['Ult. Motorista']);
+    let XCOLS=NEED.filter(c=>c!=='Ult. Motorista'&&c!=='Nome Pessoa Visita').concat(['SR','Ult. Motorista']);
 let FMT='D';
 const D_={NC:[...NC],NH:[...NH],LH:[...LH],lr,XCOLS:[...XCOLS]};
 Object.assign(DN,{'Especialista':'Especialista','Vencimento':'Vencimento','ESP':'Especialista','VD':'Vencimento','DR':'Chegada no DS'});
@@ -327,9 +327,10 @@ async function load(file){
     const o={},scan=T(r,'Last Scan Status'),nscan=norm(scan),ptype=T(r,'Last Problem Type'),preason=T(r,'Last Problem Reason'),sign=g(r,'Sign Date'),ps=parseDT(sign),pd=fmtDT(g(r,'Last Problem Date'));
     let st;
     if(ps||ENTR.test(nscan))st='ENTREGUE';
-    else if(norm(ptype)==='NAO ENTREGUE')st='PENDENTE';
     else if(/ROTA/.test(nscan))st='EM ROTA';
-    else st=nscan||'SEM STATUS';
+    else if(/ATRIBU|ASSIGN/.test(nscan))st='ATRIBUIDO';
+    else if(/RECEBID|ARRIV/.test(nscan))st='RECEBIDO NO DS';
+    else st='PENDENTE';
     o['Nro. Entrega']=T(r,'Waybill No');o['Nota Fiscal']=T(r,'Reference No');o['Tipo Serviço']=T(r,'Order Type');
     o['CEP Pessoa Visita']=T(r,'Consignee Zip Code');o['Cidade Pessoa Visita']=T(r,'Consignee City');o['Bairro Pessoa Visita']=T(r,'Consignee Area');
     o['Logradouro Pessoa Visita']=T(r,'Consignee Address');o['Complemento Pessoa Visita']=T(r,'Consignee Zip Code');o['Nome Pessoa Visita']=T(r,'Product Description');
@@ -337,7 +338,7 @@ async function load(file){
     o.Status=cap(st);o['Sigla Unidade Entrega']=T(r,'Dispatch Station');
     o.S=st;o.U=norm(T(r,'Dispatch Station')).replace(/^DS\s+/,'')||'SEM UNIDADE';
     o.P=preason||ptype;o['Última ocorrência']=o.P;o['Obs. Ult. Pendência']=[ptype,pd].filter(Boolean).join(' · ');
-    o.I=st==='PENDENTE';
+    o.I=st!=='ENTREGUE'&&norm(ptype)==='NAO ENTREGUE';o.SR=scan||'(vazio)';
     o.ROTA_CEP=T(r,'Consignee Route Code')||'CEP não localizado';
     o.DR=fmtDT(g(r,'Arrival Time'));o.RD=receivedDay(g(r,'Arrival Time'));o['Dt. Recebimento Unidade Entrega']=o.DR;
     o['Saída para Rota']=fmtDT(g(r,'Delivery Time'));o.SRD=receivedDay(g(r,'Delivery Time'));
@@ -438,7 +439,9 @@ function renderAlerts(){
  if(rows.length&&!ent.length)add('semEnt','c','Nenhum pedido entregue na base · NS = 0,00%',[],'Nem Sign Date nem status “Entregue” encontrados. Confirme se o relatório inclui as entregas concluídas e qual é o texto do status final.',rows.length);
  const sc={};rows.forEach(r=>{const k=r['Status'];sc[k]=(sc[k]||0)+1});
  add('st','i','Status encontrados na base',[],Object.entries(sc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(' · ')||'—',rows.length);
- const sp=rows.filter(r=>r.PZT>0);
+  const prr={};rows.filter(r=>r.S==='PENDENTE').forEach(r=>{const k=r.SR||'(vazio)';prr[k]=(prr[k]||0)+1});
+  add('pr','i','Pendentes por status real (Last Scan Status)',[],Object.entries(prr).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(' · ')||'Nenhum pedido pendente.',Object.values(prr).reduce((a,b)=>a+b,0));
+  const sp=rows.filter(r=>r.PZT>0);
  if(!sp.length&&rows.length)add('semPz','a','Sem previsão de entrega (Estimated Delivery Time vazio)',rows,'Sem prazo na base não é possível medir atrasados nem risco de vencer. Pedir o prazo/SLA por cidade para calcular.');
  else{const ven=open.filter(r=>r.PZT>0&&r.PZT<nowT);add('ven',ven.length?'c':'o','Em aberto com previsão de entrega vencida',ven,ven.length?'Previsão anterior ao horário atual e sem entrega.':'Nenhum pedido em aberto com previsão vencida.')}
  const rota1=rows.filter(r=>r.S==='EM ROTA'&&r.SRD&&dnum(r.SRD)<todayN);
@@ -646,14 +649,14 @@ const KT={ins:'Pedidos com insucesso',imp:'Impacto no NS (pedidos com insucesso)
 function listHTML(title,list,close){
  window._ex=window._ex||{};window._ex[close]={t:title,l:list};
  const sc={},V=FMT==='V';list.forEach(r=>sc[r.S]=(sc[r.S]||0)+1);
- const head=V?['AWB','Cliente','Status','Motorista','Chegada no DS','Vencimento','Unid.']:['Waybill','Referência','Status','Última ocorrência','Tipo / data da ocorrência','Motorista','Transportadora','Unid.'];
- const cells=V?r=>[r['Nro. Entrega'],r.Cliente,r.Status,N(r),r.DR||'-',r.VD||'-',r.U]:r=>[r['Nro. Entrega'],r['Nota Fiscal'],r.Status,r.P||'-',r['Obs. Ult. Pendência']||'-',N(r),r.Cliente,r.U];
+ const head=V?['AWB','Cliente','Status','Motorista','Chegada no DS','Vencimento','Unid.']:['Waybill','Referência','Status','Status real','Última ocorrência','Tipo / data da ocorrência','Motorista','Transportadora','Unid.'];
+ const cells=V?r=>[r['Nro. Entrega'],r.Cliente,r.Status,N(r),r.DR||'-',r.VD||'-',r.U]:r=>[r['Nro. Entrega'],r['Nota Fiscal'],r.Status,r.SR||'-',r.P||'-',r['Obs. Ult. Pendência']||'-',N(r),r.Cliente,r.U];
  return `<div class="bx dt"><div class="ih">${esc(title)} · ${list.length} pedido(s) <span style="float:right;display:flex;gap:6px"><button class="p" data-ex="${close}" style="padding:2px 10px">Exportar Excel</button><button data-x="${close}" style="padding:2px 10px">Fechar</button></span></div><div class="chips2" style="margin-bottom:8px">${Object.entries(sc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="chip" style="background:var(--bg)">${esc(k)} <small>${v}</small></span>`).join('')}</div><div class="sc"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${list.map(r=>`<tr>${cells(r).map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div></div>`;
 }
 function renderInc(){
  const bs=rows.filter(r=>IS_NS(r.S)&&unitOK(r)),inc=bs.filter(r=>r.I),ent=bs.filter(r=>r.S==='ENTREGUE').length,gp=bs.filter(r=>r.S!=='ENTREGUE'),dem=gp.filter(r=>!r.I),B=bs.length||1,n=inc.length;
  const kp=(k,l,v,s)=>`<div class="card ${S.k===k?'sel':''}" data-k="${k}" style="cursor:pointer"><div class="l">${l}</div><div class="v">${v}</div><div class="sub">${s}</div></div>`;
- $('kpi').innerHTML=kp('ins','Pedidos com insucesso',n,`${f2(n/B*100)}% da base do NS (${bs.length}) · Status PENDENTE + motivos definidos`)
+ $('kpi').innerHTML=kp('ins','Pedidos com insucesso',n,`${f2(n/B*100)}% da base do NS (${bs.length}) · motivos definidos`)
   +kp('imp','Impacto no NS','−'+f2(n/B*100)+' pp',`NS atual ${f2(ent/B*100)}% → ${f2((ent+n)/B*100)}% sem os insucessos`)
   +kp('gap','Peso no gap do NS',gp.length?f1(n/gp.length*100)+'%':'–',`${n} de ${gp.length} não entregues são insucesso`)
   +kp('dem','Demais não entregues',dem.length,`${f2(dem.length/B*100)}% da base · em rota, recebido no DS, etc.`);
@@ -662,7 +665,7 @@ function renderInc(){
   if(S.t&&(S.k==='ins'||S.k==='imp')){l=l.filter(r=>r.P===S.t);t+=' · '+S.t}
   $('kd').innerHTML=listHTML(t,l,'k')}else $('kd').innerHTML='';
  const stp={};inc.forEach(r=>stp[r.S]=(stp[r.S]||0)+1);
-     const nota=`<div class="bcinfo">Insucesso = última ocorrência “Não entregue” (status PENDENTE), com o motivo informado. Distribuição por status: ${Object.entries(stp).map(([k,v])=>cap(k)+' '+v).join(' · ')||'—'}. Demais ocorrências (ex.: Reprogramação, Não recebido, Local fechado) ficam em Outras ocorrências.</div>`;
+     const nota=`<div class="bcinfo">Insucesso = última ocorrência “Não entregue” com o motivo informado. Distribuição por status: ${Object.entries(stp).map(([k,v])=>cap(k)+' '+v).join(' · ')||'—'}. Demais ocorrências (ex.: Reprogramação, Não recebido, Local fechado) ficam em Outras ocorrências.</div>`;
      const gt={};inc.forEach(r=>gt[r.P]=(gt[r.P]||0)+1);
  const ts=Object.entries(gt).map(([k,v])=>[k,v,0]).sort((a,b)=>b[1]-a[1]);
  $('tp').innerHTML=hbars(ts,ts.length?ts[0][1]:1,B,'data-t',S.t,true,'#1f48f3')+nota;
@@ -731,7 +734,7 @@ function renderRota(){
   l.sort((a,b)=>(a[COLS[0]]+a[COLS[2]]+a[COLS[3]]).localeCompare(b[COLS[0]]+b[COLS[2]]+b[COLS[3]],'pt'));
   return `<details data-n="${esc(k)}" class="${S.rm.includes(k)?'sel':''}" ${fl?'open':''}><summary data-rm="${esc(k)}"><span>${esc(k)}</span><span>${l.length} pedido(s)</span></summary>
   <div class="pvw">${pivotHTML(k,l)}</div><div class="act pvact"><button class="p" data-pvi="${i}">Copiar imagem para o WhatsApp</button><button data-pvd="${i}">Baixar imagem</button><button data-c="${i}">Copiar em texto</button></div>
-  <div class="tw"><table><tr><th>Waybill</th>${COLS.map(c=>`<th>${esc(DN[c]||c.replace(' Pessoa Visita',''))}</th>`).join('')}</tr>${l.map(r=>`<tr><td>${esc(r['Nro. Entrega'])}</td>${COLS.map(c=>`<td>${esc(clean(r[c]))}</td>`).join('')}</tr>`).join('')}</table></div></details>`}).join('')||'<div class="sub">Nenhum pedido em rota.</div>';
+  <div class="tw"><table><tr><th>Waybill</th>${COLS.filter(c=>c!=='Nome Pessoa Visita').map(c=>`<th>${esc(DN[c]||c.replace(' Pessoa Visita',''))}</th>`).join('')}</tr>${l.map(r=>`<tr><td>${esc(r['Nro. Entrega'])}</td>${COLS.filter(c=>c!=='Nome Pessoa Visita').map(c=>`<td>${esc(clean(r[c]))}</td>`).join('')}</tr>`).join('')}</table></div></details>`}).join('')||'<div class="sub">Nenhum pedido em rota.</div>';
  window._ds=ds;window._ex=window._ex||{};window._ex.rota={t:'Rota_'+(fl?(S.rm.length===1?S.rm[0]:S.rm.length+'_motoristas'):'todos_motoristas'),ds};
  msSync();
 }
