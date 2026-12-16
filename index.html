@@ -743,13 +743,13 @@ function texto(k,l){
  T.forEach(c=>{out.push(`🔵 *${c.k.toUpperCase()}* — ${c.n}`);
   c.ch.forEach(b=>{out.push(`   🟦 *${b.k}* — ${b.n}`);
    b.ch.forEach(g=>{out.push(`      ▪️ *${g.k}* — ${g.n}`);
-    g.rows.forEach(r=>out.push(`          • ${[clean(r[COLS[4]])||'(sem CEP)',clean(r[COLS[5]]),clean(r[COLS[6]]),'Ref '+clean(r[COLS[7]]),'Waybill '+clean(r['Nro. Entrega'])].filter(Boolean).join(' | ')}`));});
+    g.rows.forEach(r=>out.push(`          • ${[clean(r[COLS[4]])||'(sem CEP)','Ref '+clean(r[COLS[7]]),'Waybill '+clean(r['Nro. Entrega'])].filter(Boolean).join(' | ')}`));});
    out.push('');});});
  return out.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 /* ---------- formato Tabela Dinâmica (Cidade > Bairro > Logradouro > Complemento > Nome > Cliente > NF) ---------- */
-const PV_EMPTY=['(sem cidade)','(sem bairro)','(sem logradouro)','(sem CEP)','(sem produto)','(sem transportadora)','(sem referência)'];
-const PV_COLS=[0,2,3,4,5,6,7];
+const PV_EMPTY=['(sem cidade)','(sem bairro)','(sem logradouro)','(sem CEP)','(sem referência)'];
+const PV_COLS=[0,2,3,4,7];
 function pvGroup(list,depth){
  const m=new Map();list.forEach(r=>{const v=clean(r[COLS[PV_COLS[depth]]])||PV_EMPTY[depth];const key=norm(v);if(!m.has(key))m.set(key,{k:v,rows:[]});m.get(key).rows.push(r)});
  return [...m.values()].map(g=>({k:g.k,n:g.rows.length,rows:g.rows,ch:depth<PV_COLS.length-1?pvGroup(g.rows,depth+1):[]})).sort((a,b)=>b.n-a.n||a.k.localeCompare(b.k,'pt-BR',{numeric:true}));
@@ -758,7 +758,7 @@ function pivotTree(l){return pvGroup(l,0).map(c=>({k:c.k,n:c.n,rows:c.rows,ch:c.
 function pivotRows(k,l){
  // lv: 0 cidade · 1 motorista · 2 bairro · 3 logradouro · 4 complemento · 5 nome · 6 cliente · 7 NF
  const R=[];
- const walk=(nodes,lv)=>nodes.forEach(x=>{R.push({lv,t:x.k,n:x.n,e:lv===7?clean(x.rows[0]['Nro. Entrega']):''});if(x.ch&&x.ch.length)walk(x.ch,lv+1);else if(lv===7&&x.rows.length>1)x.rows.slice(1).forEach(r=>R.push({lv,t:x.k,n:1,e:clean(r['Nro. Entrega'])}))});
+ const walk=(nodes,lv)=>nodes.forEach(x=>{R.push({lv,t:x.k,n:x.n,e:lv===5?clean(x.rows[0]['Nro. Entrega']):''});if(x.ch&&x.ch.length)walk(x.ch,lv+1);else if(lv===5&&x.rows.length>1)x.rows.slice(1).forEach(r=>R.push({lv,t:x.k,n:1,e:clean(r['Nro. Entrega'])}))});
  pvGroup(l,0).forEach(c=>{R.push({lv:0,t:c.k,n:c.n});R.push({lv:1,t:k,n:c.n});walk(c.ch,2)});
  return R;
 }
@@ -768,12 +768,10 @@ const PV_STY=[
  {bg:'#2F75B5',fg:'#FFFFFF',b:1},  // bairro
  {bg:'#D9E1F2',fg:'#1F2D4D',b:1},  // logradouro
  {bg:'#FFFFFF',fg:'#1F2D4D',b:1},  // complemento
- {bg:'#F2F5FB',fg:'#1F2D4D',b:1},  // nome
- {bg:'#FFFFFF',fg:'#1F2D4D',b:1},  // cliente
  {bg:'#FFFFFF',fg:'#1F2D4D',b:0}]; // NF
 function pivotHTML(k,l){
  const R=pivotRows(k,l);
- return `<table class="pv"><thead><tr><th>ROTA · ${esc(k)}</th><th class="n">TOTAL</th></tr></thead><tbody>${R.map(r=>{const st=PV_STY[r.lv];return `<tr class="pv${r.lv}"><td style="padding-left:${8+r.lv*14}px">${r.lv<7?'<span class="pvm">⊟</span>':''}${esc(r.t)}${r.e?` <small>entrega ${esc(r.e)}</small>`:''}</td><td class="n">${r.n}</td></tr>`}).join('')}<tr class="pvt"><td>Total geral</td><td class="n">${l.length}</td></tr></tbody></table>`;
+ return `<table class="pv"><thead><tr><th>ROTA · ${esc(k)}</th><th class="n">TOTAL</th></tr></thead><tbody>${R.map(r=>{const st=PV_STY[r.lv];return `<tr class="pv${r.lv}"><td style="padding-left:${8+r.lv*14}px">${r.lv<5?'<span class="pvm">⊟</span>':''}${esc(r.t)}${r.e?` <small>entrega ${esc(r.e)}</small>`:''}</td><td class="n">${r.n}</td></tr>`}).join('')}<tr class="pvt"><td>Total geral</td><td class="n">${l.length}</td></tr></tbody></table>`;
 }
 async function pivotImage(k,l,btn,download){
  const R=pivotRows(k,l),RH=24,W=760,HH=30,H=HH+R.length*RH+RH+2,sc=H*2>30000?1:2;
@@ -783,7 +781,7 @@ async function pivotImage(k,l,btn,download){
  x.fillStyle='#305496';x.fillRect(0,0,W,HH);x.fillStyle='#fff';x.font='bold 13px Segoe UI,Arial,sans-serif';x.fillText(fit('ROTA · '+k,W-110),10,HH/2);x.textAlign='right';x.fillText('TOTAL',W-10,HH/2);x.textAlign='left';
  R.forEach((r,i)=>{const y=HH+i*RH,st=PV_STY[r.lv];x.fillStyle=st.bg;x.fillRect(0,y,W,RH);x.fillStyle='#D0D7E5';x.fillRect(0,y+RH-1,W,1);
   x.fillStyle=st.fg;x.font=(st.b?'bold ':'')+'12.5px Segoe UI,Arial,sans-serif';const ind=8+r.lv*14;
-  let t=(r.lv<7?'⊟ ':'')+r.t;x.fillText(fit(t,W-ind-80-(r.e?110:0)),ind,y+RH/2);
+  let t=(r.lv<5?'⊟ ':'')+r.t;x.fillText(fit(t,W-ind-80-(r.e?110:0)),ind,y+RH/2);
   if(r.e){x.font='11px Segoe UI,Arial,sans-serif';x.fillStyle='#6b7280';x.fillText('entrega '+r.e,ind+Math.min(x.measureText(t).width+40,W-ind-190),y+RH/2);x.fillStyle=st.fg}
   x.font=(st.b?'bold ':'')+'12.5px Segoe UI,Arial,sans-serif';x.textAlign='right';x.fillText(String(r.n),W-12,y+RH/2);x.textAlign='left';});
  const yt=HH+R.length*RH;x.fillStyle='#305496';x.fillRect(0,yt,W,RH+2);x.fillStyle='#fff';x.font='bold 13px Segoe UI,Arial,sans-serif';x.fillText('Total geral',10,yt+RH/2+1);x.textAlign='right';x.fillText(String(l.length),W-12,yt+RH/2+1);
