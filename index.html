@@ -212,7 +212,7 @@ table.xt td.rc,table.xt tr:nth-child(even) td.rc,table.xt tr:hover td.rc{backgro
 <div class="row" style="margin-top:0"><label class="sub">Ignorar pausas acima de <select id="gl"><option>30</option><option>60</option><option selected>90</option><option>120</option><option>180</option></select> min</label><label class="sub"><input type="checkbox" id="g0"> ignorar intervalos de 0 min</label><button class="p" data-ex="gap">Exportar Excel</button><button data-gap-reset="1">Limpar filtros</button></div>
 <div class="card" style="margin-top:10px" id="gp"></div>
 
-<h2>Outras ocorrências <span class="sub">demais Última ocorrência que não são insucesso · só para visão</span></h2>
+<h2>Outras ocorrências <span class="sub">demais ocorrências que não são insucesso · somente pedidos ainda não entregues (status pelo Last Scan Status) · só para visão</span></h2>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))"><div class="card"><div class="l sub">Por motivo (Última ocorrência) · clique para ver os pedidos</div><div id="ot" class="sc" style="margin-top:8px"></div></div><div class="card"><div class="l sub">Por status</div><div id="os" class="sc" style="margin-top:8px"></div></div></div>
 <div id="od" style="margin-top:10px"></div>
 </div>
@@ -672,7 +672,7 @@ function renderInc(){
  const gd={};inc.filter(r=>!S.t||r.P===S.t).forEach(r=>gd[N(r)]=(gd[N(r)]||0)+1);
  const ds=Object.entries(gd).map(([k,v])=>[k,v,0]).sort((a,b)=>b[1]-a[1]);
  $('dv').innerHTML=hbars(ds,ds.length?ds[0][1]:1,B,'data-m',S.m,false,'#1f48f3');
- const ot=rows.filter(r=>(IS_NS(r.S)&&r.P&&!r.I||r.S==='DIVERSOS')&&unitOK(r)),go={},gs={};ot.forEach(r=>{go[r.P]=(go[r.P]||0)+1;gs[r.S]=(gs[r.S]||0)+1});
+ const ot=rows.filter(r=>r.S!=='ENTREGUE'&&IS_NS(r.S)&&r.P&&!r.I&&unitOK(r)),go={},gs={};ot.forEach(r=>{go[r.P]=(go[r.P]||0)+1;gs[r.S]=(gs[r.S]||0)+1});
  const A=o=>Object.entries(o).map(([k,v])=>[k,v,0]).sort((a,b)=>b[1]-a[1]),am=A(go),as=A(gs);
  $('ot').innerHTML=hbars(am,am.length?am[0][1]:1,1,'data-op',S.o.startsWith('p|')?S.o.slice(2):'',false,'var(--ac)');
  $('os').innerHTML=hbars(as,as.length?as[0][1]:1,1,'data-os',S.o.startsWith('s|')?S.o.slice(2):'',false,'var(--ac)');
